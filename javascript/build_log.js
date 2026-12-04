@@ -13,23 +13,28 @@ async function loadTerminal() {
     const pct = data.total_return_pct;
     const pctClass = pct > 0 ? "gain" : pct < 0 ? "loss" : "neutral";
     const sign = pct > 0 ? "+" : "";
+    const returnLabel = data.window_label ? `${data.window_label} return` : "Combined return";
 
     statLine.innerHTML = `
       <div class="terminal-stat">
-        <span class="stat-label">Combined return</span>
-        <span class="stat-value ${pctClass}">${sign}${pct}%</span>
+        <span class="stat-label">${returnLabel}</span>
+        <span class="stat-value ${pctClass}">${sign}${pct.toFixed(1)}%</span>
+      </div>
+      <div class="terminal-stat">
+        <span class="stat-label">Sharpe</span>
+        <span class="stat-value neutral">${data.sharpe.toFixed(2)}</span>
+      </div>
+      <div class="terminal-stat">
+        <span class="stat-label">Max DD</span>
+        <span class="stat-value neutral">${data.max_drawdown_pct.toFixed(1)}%</span>
       </div>
       <div class="terminal-stat">
         <span class="stat-label">Active strategies</span>
         <span class="stat-value neutral">${data.n_strategies_live}</span>
       </div>
       <div class="terminal-stat">
-        <span class="stat-label">Days live</span>
-        <span class="stat-value neutral">${data.days_live}</span>
-      </div>
-      <div class="terminal-stat">
-        <span class="stat-label">Since</span>
-        <span class="stat-value neutral">${data.start_date}</span>
+        <span class="stat-label">Status</span>
+        <span class="stat-value gain">${(data.status || "live").toUpperCase()}</span>
       </div>
     `;
 
@@ -44,11 +49,26 @@ async function loadTerminal() {
           fill: true,
           tension: 0.25,
           pointRadius: 0,
+          pointHitRadius: 8,
           borderWidth: 2,
         }],
       },
       options: {
-        plugins: { legend: { display: false } },
+        layout: { padding: { left: 8, right: 4 } },
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const v = ctx.parsed.y;
+                const ret = ((v - 1) * 100).toFixed(1);
+                const s = v >= 1 ? "+" : "";
+                return ` ${v.toFixed(3)}x (${s}${ret}%)`;
+              },
+            },
+          },
+        },
         scales: {
           x: { display: false },
           y: {

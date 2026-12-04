@@ -20,16 +20,20 @@ document.addEventListener("DOMContentLoaded", function() {
               responsive: true,
               maintainAspectRatio: false,
               layout: {
-                  padding: { top: 12, bottom: 12, left: 12, right: 12 }
+                  padding: { top: 0, bottom: 0, left: 2, right: 2 }
               },
               scales: {
                   r: {
                       beginAtZero: true,
                       max: 10,
-                      ticks: { display: false }, // Hide numbers for cleaner look
+                      ticks: { display: false, stepSize: 2 }, // Hide numbers for cleaner look
                       grid: { color: 'rgba(234, 231, 221, 0.12)' },
                       angleLines: { color: 'rgba(234, 231, 221, 0.12)' },
-                      pointLabels: { color: '#eae7dd', font: { family: 'IBM Plex Mono', size: 10 } }
+                      pointLabels: {
+                          color: '#eae7dd',
+                          padding: 4,
+                          font: { family: 'IBM Plex Mono', size: 10 }
+                      }
                   }
               },
               plugins: {

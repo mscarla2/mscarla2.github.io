@@ -80,8 +80,8 @@
           <!-- Left Column (Sidebar Info) -->
           <aside>
             <!-- Skills Chart -->
-            <div class="resume-card">
-              <h3 class="title is-6 has-text-grey-light is-uppercase mb-4">
+            <div class="resume-card chart-card">
+              <h3 class="title is-6 has-text-grey-light is-uppercase mb-2 chart-card-title">
                 Current Learning Focus
               </h3>
               <div class="chart-container">
@@ -103,11 +103,10 @@
                   Languages
                 </h4>
                 <!-- Added ID for JS Targeting -->
-                <div id="language-skills">
+                <div id="language-skills" class="skill-tags">
                   <span class="skill-tag">C++</span>
                   <span class="skill-tag">Python</span>
-                  <span class="skill-tag">Kotlin</span>
-                  <span class="skill-tag">Java</span>
+                  <span class="skill-tag">SQL</span>
                 </div>
               </div>
 
@@ -115,33 +114,32 @@
                 <h4
                   class="is-size-7 has-text-weight-bold has-text-grey is-uppercase mb-2"
                 >
-                  Frameworks
+                  Frameworks &amp; Systems
                 </h4>
-                <div>
+                <div class="skill-tags">
                   <span class="skill-tag">gRPC</span>
                   <span class="skill-tag">Protocol Buffers</span>
-                  <span class="skill-tag">Flask</span>
-                  <span class="skill-tag">Django</span>
-                  <span class="skill-tag">React</span>
-                  <span class="skill-tag">Boost</span>
+                  <span class="skill-tag">Android AIDL/HAL</span>
+                  <span class="skill-tag">Spanner</span>
+                  <span class="skill-tag">Borg</span>
+                  <span class="skill-tag">Pigweed</span>
                 </div>
               </div>
-              <div class="mb-4">
+              <div class="mb-1">
                 <h4
                   class="is-size-7 has-text-weight-bold has-text-grey is-uppercase mb-2"
                 >
-                  Libraries/Tools
+                  Libraries &amp; Tools
                 </h4>
-                <div>
+                <div class="skill-tags">
+                  <span class="skill-tag">LLVM/Clang</span>
                   <span class="skill-tag">CMake</span>
-                  <span class="skill-tag">GTest</span>
-                  <span class="skill-tag">Tensorflow</span>
-                  <span class="skill-tag">TFLite</span>
-                  <span class="skill-tag">Keras</span>
-                  <span class="skill-tag">Pandas</span>
-                  <span class="skill-tag">NumPy</span>
-                  <span class="skill-tag">SQL</span>
                   <span class="skill-tag">Bazel/Blaze</span>
+                  <span class="skill-tag">GTest</span>
+                  <span class="skill-tag">TFLite</span>
+                  <span class="skill-tag">TensorFlow</span>
+                  <span class="skill-tag">Linux</span>
+                  <span class="skill-tag">Git</span>
                 </div>
               </div>
             </div>
@@ -153,16 +151,14 @@
                 <h2>Personal Projects</h2>
               </div>
               <p class="project-blurb">
-                <strong>Strategy Arena</strong>: A sandbox multi-strategy trading platform
-                that houses all of the bespoke research, execution and trading pipeline
-                iterative development that I've been doing. Currently I surface four
-                different trading strategies that are live generating their respective
-                PnLs and have so-far passed relevant testing methodologies (OOS Sharpe,
-                PnL, WFE, Pruned K-Fold, etc). There is also a portfolio and risk
-                management side, as well as a "self-healing" component that retrains
-                relevant models and demotes/promotes strategies as necessary. I keep a
-                running <a href="build-log.html">Build Log</a> of what I try, what breaks,
-                and what I learn along the way.
+                <strong>Strategy Arena</strong> &mdash; A multi-strategy
+                systematic trading platform built from scratch for point-in-time
+                backtesting, walk-forward validation, and live broker execution.
+                It runs a four-strategy core with centralized risk controls,
+                scheduled regime refitting, and automated decay monitoring to
+                promote or demote strategies as conditions change. I keep a
+                running <a href="build-log.html">Build Log</a> of what I build,
+                what breaks, and what I learn along the way.
               </p>
             </div>
 
@@ -175,18 +171,18 @@
 
               <div class="edu-header">
                 <div class="edu-uni">University of Rochester</div>
-                <div class="edu-date">2018 – 2022</div>
+                <div class="edu-date">Aug 2018 – May 2022</div>
               </div>
-              <div class="edu-degree">B.A. Computer Science</div>
+              <div class="edu-degree">B.A. Computer Science, Minor in Psychology</div>
 
               <!-- Stats & Awards -->
               <div class="edu-meta-grid">
                 <div class="edu-meta-item">
                   <span class="edu-meta-icon"
-                    ><i class="fas fa-chart-line"></i
+                    ><i class="fas fa-chalkboard-user"></i
                   ></span>
                   <span class="edu-meta-text"
-                    ><strong>GPA:</strong> 3.5/4.0</span
+                    >CS Teaching Assistant (Data Structures &amp; Algorithms, Formal Systems &amp; Computation)</span
                   >
                 </div>
                 <div class="edu-meta-item">
@@ -194,14 +190,16 @@
                     ><i class="fas fa-medal"></i
                   ></span>
                   <span class="edu-meta-text"
-                    >Dean's Scholarship Recipient</span
+                    >Consecutive Dean's List</span
                   >
                 </div>
                 <div class="edu-meta-item">
                   <span class="edu-meta-icon"
                     ><i class="fas fa-award"></i
                   ></span>
-                  <span class="edu-meta-text">Rochester National Grant</span>
+                  <span class="edu-meta-text"
+                    >Dean's Scholarship &amp; Rochester National Grant Awardee</span
+                  >
                 </div>
               </div>
 
@@ -210,18 +208,16 @@
                 <h4
                   class="is-size-7 has-text-weight-bold has-text-grey is-uppercase mb-2"
                 >
-                  Coursework
+                  Relevant Courses
                 </h4>
                 <div class="course-list">
-                  <span class="course-tag">Data Structures & Algo</span>
-                  <span class="course-tag">Formal Systems</span>
-                  <span class="course-tag">Web Programming</span>
-                  <span class="course-tag">HCI</span>
-                  <span class="course-tag">Intro to AI</span>
+                  <span class="course-tag">Data Structures &amp; Algorithms</span>
+                  <span class="course-tag">Formal Systems &amp; Computation</span>
                   <span class="course-tag">Database Systems</span>
-                  <span class="course-tag">NLP</span>
-                  <span class="course-tag">Linear Algebra & Differential Equations</span>
-                  <span class="course-tag">Advanced Statistics</span>
+                  <span class="course-tag">Intro to Artificial Intelligence</span>
+                  <span class="course-tag">Natural Language Processing</span>
+                  <span class="course-tag">Web Programming</span>
+                  <span class="course-tag">Human Computer Interaction</span>
                 </div>
               </div>
             </div>
@@ -256,17 +252,17 @@
                     >
                   </div>
                   <h3 class="title is-4 mb-2">Pixel Watch 4 Gestures</h3>
-                  <p class="mb-3">
-                    I architected and launched the
-                    <strong>One-Handed Gestures</strong> (Double Pinch & Wrist
-                    Turn) for the Pixel Watch. This involved implementing
-                    low-power ML models using C++ and TFLite, achieving >92%
-                    accuracy with sub-1ms inference time.
+                  <p class="mb-0">
+                    Architected and launched
+                    <strong>One-Handed Gestures</strong> (Double Pinch &amp;
+                    Wrist Turn) for Pixel Watch using zero-heap C++ and TFLite
+                    sensor fusion, achieving &gt;92% accuracy, &lt;1ms
+                    inference, and &lt;250ms E2E latency.
                   </p>
                 </div>
               </div>
 
-              <!-- 2. SECONDARY CARDS (Blogs) -->
+              <!-- 2. SECONDARY CARDS (Launches & Press) -->
               <div class="secondary-features">
                 <!-- Blog Card: OHG Developer Deep Dive -->
                 <a
@@ -287,43 +283,44 @@
                   </div>
                 </a>
 
-                <!-- Blog Card 2 -->
+                <!-- Android XR Eyewear Pre-order -->
                 <a
-                  href="https://cloud.google.com/blog/products/identity-security/new-asset-query-simplifies-asset-inventory-management-in-security-command-center"
+                  href="https://blog.google/innovation-and-ai/technology/xr-ar/google-intelligent-eyewear-collections-pre-order/"
                   target="_blank"
                   class="secondary-card"
                 >
                   <div>
-                    <span class="tag blog">Blog Post</span>
+                    <span class="tag blog">Product Launch</span>
                     <h3 class="title is-6 mb-1 has-text-link">
-                      Cloud Asset Query System
+                      Android XR Intelligent Eyewear
                     </h3>
                     <p class="is-size-7 has-text-grey-dark">
-                      Simplifying asset inventory management in Security Command
-                      Center.
+                      Cross-device gesture orchestration powering wearable
+                      control for Google's Android XR glasses, cutting median
+                      remote latency by 67.5%.
                     </p>
                   </div>
                 </a>
 
-                <!-- Blog Card 1 -->
+                <!-- 9to5Google Pixel Watch & Fitbit Air XR Control -->
                 <a
-                  href="https://www.youtube.com/embed/jpxLZyY5GMk"
+                  href="https://9to5google.com/2026/11/12/android-xr-will-support-piel-watch-and-fitbit-air-control/"
                   target="_blank"
                   class="secondary-card"
                 >
                   <div>
-                    <span class="tag blog">Announcement Video</span>
+                    <span class="tag blog">Press Coverage</span>
                     <h3 class="title is-6 mb-1 has-text-link">
-                      AI Glasses Announcement
+                      Pixel Watch &amp; Fitbit Air XR Control
                     </h3>
                     <p class="is-size-7 has-text-grey-dark">
-                      xDevice integration with Pixel Watch where I'll be working
-                      closely with for the next year!
+                      9to5Google coverage on controlling Android XR glasses via
+                      wrist gestures on Pixel Watch and Fitbit Air.
                     </p>
                   </div>
                 </a>
 
-                <!-- Blog Card 3 -->
+                <!-- Fitbit Air -->
                 <a
                   href="https://blog.google/products-and-platforms/devices/fitbit/fitbit-air/"
                   target="_blank"
@@ -335,7 +332,26 @@
                       Fitbit Air
                     </h3>
                     <p class="is-size-7 has-text-grey-dark">
-                      Also contributing to this product line &mdash; more to share soon.
+                      Gesture HAL, PPG signal-quality DSP, and cross-device
+                      wearable integration shipping on the Fitbit Air line.
+                    </p>
+                  </div>
+                </a>
+
+                <!-- Cloud Asset Query System -->
+                <a
+                  href="https://cloud.google.com/blog/products/identity-security/new-asset-query-simplifies-asset-inventory-management-in-security-command-center"
+                  target="_blank"
+                  class="secondary-card"
+                >
+                  <div>
+                    <span class="tag blog">Blog Post</span>
+                    <h3 class="title is-6 mb-1 has-text-link">
+                      Cloud Asset Query System
+                    </h3>
+                    <p class="is-size-7 has-text-grey-dark">
+                      Asset Enrichment and structured query support across 275+
+                      GCP asset types in Security Command Center.
                     </p>
                   </div>
                 </a>
@@ -361,220 +377,164 @@
                 </div>
 
                 <div class="team-card">
-                  <div class="team-title">WatchSW AI/ML & Algorithms</div>
+                  <div class="team-title">
+                    <span>WatchSW AI/ML &amp; Algorithms</span>
+                    <span class="team-period">Mar 2024 – Present</span>
+                  </div>
                   <ul class="team-details">
                     <li>
                       Launched
                       <span class="highlight-project"
-                        >One-Handed Gestures (Double Pinch & Wrist Turn)</span
+                        >One-Handed Gestures (Double Pinch &amp; Wrist Turn)</span
                       >, a novel, low-power ML gesture recognition algorithm
                       (<span class="highlight-tech">C++</span>,
                       <span class="highlight-tech">Python</span>,
                       <span class="highlight-tech">TFLite</span>) for the Pixel
-                      Watch, partnering with a Research Scientist to lead
-                      end-to-end integration, on-device optimization, and sensor
-                      fusion (IMU & physiological signals); achieved over
-                      <span class="highlight-metric">92% accuracy</span>,
-                      <span class="highlight-metric">1ms inference</span>, and
+                      Watch, partnering with a Staff Research Scientist to lead
+                      end-to-end feature integration, on-device zero-heap
+                      <span class="highlight-tech">C++</span> optimization, and
+                      sensor fusion (IMU &amp; physiological signals) at
+                      <span class="highlight-metric">&gt;92% accuracy</span>,
+                      <span class="highlight-metric">&lt;1ms inference</span>,
+                      and
                       <span class="highlight-metric">&lt;250ms E2E latency</span
                       >.
                     </li>
                     <li>
-                      Architected the
+                      Architected the vendor-agnostic
+                      <span class="highlight-project">Gesture HAL</span> with
+                      bidirectional context-aware sensing and cross-device
+                      orchestration (Pixel Watch &amp; AR/VR glasses), cutting
+                      abstraction latency by
+                      <span class="highlight-metric">30%</span> via layer
+                      consolidation and remote-gesture median latency by
+                      <span class="highlight-metric">67.5%</span> (<span
+                        class="highlight-metric"
+                        >370ms &rarr; 120ms</span
+                      >,
+                      <span class="highlight-metric"
+                        >P90 550ms &rarr; 157ms</span
+                      >).
+                    </li>
+                    <li>
+                      Hardened the production
+                      <span class="highlight-tech">C++</span>
+                      <span class="highlight-project">Gesture HAL</span> by
+                      moving sensor callbacks onto a single event-loop thread
+                      with static thread-safety checks and releasing locks
+                      across blocking IPC with bounded timeouts and an atomic
+                      watchdog, eliminating cross-process deadlocks (<span
+                        class="highlight-metric"
+                        >~85% crash reduction</span
+                      >,
+                      <span class="highlight-metric"
+                        >0 crashes over 12+ weeks</span
+                      >) and cutting memory footprint by
+                      <span class="highlight-metric">450 KB</span>.
+                    </li>
+                    <li>
+                      Built a reusable
+                      <span class="highlight-tech">C++</span> multi-channel
                       <span class="highlight-project"
-                        >Gesture Hardware Abstraction Layer (HAL)</span
+                        >PPG digital signal processing (DSP) pipeline</span
                       >
-                      to ingest and transform sensor events for the platform
-                      service, decoupling the algorithm to enable
-                      vendor-agnostic implementations (<span
+                      with Butterworth IIR filtering to compute
+                      <span class="highlight-project">Perfusion Index</span> for
+                      the Pixel Watch
+                      <span class="highlight-project">Heart Rate</span>
+                      algorithm, strengthening real-time optical signal-quality
+                      gating across wearable hardware.
+                    </li>
+                    <li>
+                      Engineered lightweight on-device telemetry and a
+                      deterministic
+                      <span class="highlight-tech">C++</span>/<span
                         class="highlight-tech"
-                        >C++</span
-                      >); introduced bidirectional communication for
-                      context-aware sensing (e.g., display state), facilitating
-                      cross-device orchestration with xDevices such as XR
-                      glasses and reducing latency by
-                      <span class="highlight-metric">30%</span> through the
-                      consolidation of abstraction layers.
+                        >TFLite</span
+                      >
+                      <span class="highlight-project">replay pipeline</span> for
+                      targeted hard-negative mining, cutting false positives
+                      <span class="highlight-metric">3&times;</span> (<span
+                        class="highlight-metric"
+                        >4.84 &rarr; 1.61/day</span
+                      >) and accelerating sharded offline evaluation
+                      <span class="highlight-metric">4&times;</span>.
+                    </li>
+                    <li>
+                      Served as designated team
+                      <span class="highlight-project">AI Champion</span>,
+                      leading internal AI tooling initiatives and building an
+                      automated
+                      <span class="highlight-project"
+                        >AI bug-triage platform</span
+                      >
+                      deployed across
+                      <span class="highlight-metric">15+ algorithm queues</span>
+                      to cut triage overhead to
+                      <span class="highlight-metric">~1.4 min/bug</span>.
                     </li>
                     <li>
                       Owned and optimized the
                       <span class="highlight-project"
                         >Low Latency Off-body Detection (LLOB)</span
                       >
-                      algorithm – a core component for most algorithms and
-                      system performance – resolving false detections and power
-                      regressions, raising reliability across all shipped
-                      devices (<span class="highlight-tech">C++</span>,
-                      <span class="highlight-tech">Matlab</span>)
+                      algorithm, a core gating dependency for on-device
+                      algorithms and system power, resolving false detections
+                      and power regressions across all shipped devices.
                     </li>
                     <li>
-                      Implemented on-device telemetry and ETL dashboards (<span
-                        class="highlight-tech"
-                        >Python</span
-                      >, <span class="highlight-tech">SQL</span>); led Gestures
-                      and LLOB bug triage, closing
-                      <span class="highlight-metric">1000+ bugs</span>.
-                    </li>
-                    <li>
-                      Mentored teammates on sensor integration and MCU-level
-                      development; led design reviews and authored the
-                      "MCU-based Practical Telemetry Guide" referenced by
-                      <span class="highlight-metric">24+ engineers</span>.
+                      Granted
+                      <span class="highlight-project"
+                        >Google C++ Readability</span
+                      >, a selective language-reviewer certification authorizing
+                      enforcement of
+                      <span class="highlight-tech">C++</span> ownership, safety,
+                      and architectural standards across core production
+                      codebases.
                     </li>
                   </ul>
                 </div>
 
                 <div class="team-card">
-                  <div class="team-title">Cloud Asset Inventory & Search</div>
+                  <div class="team-title">
+                    <span>Cloud Asset Inventory &amp; Search</span>
+                    <span class="team-period">Sep 2022 – Mar 2024</span>
+                  </div>
                   <ul class="team-details">
                     <li>
                       Productionized a scalable
-                      <span class="highlight-tech">C++</span> solution to enrich
+                      <span class="highlight-tech">C++</span> ingestion and
+                      metadata-enrichment pipeline for
                       <span class="highlight-project"
                         >Cloud Asset Inventory</span
-                      >
-                      with structured metadata for cloud-managed assets,
-                      impacting
+                      >, covering
                       <span class="highlight-metric"
                         >90%+ of GCP resources</span
                       >
-                      and boosting adoption to
+                      and supporting
                       <span class="highlight-metric">500,000+ active users</span
                       >.
                     </li>
                     <li>
-                      Enabled launch of
-                      <span class="highlight-project">Asset Enrichment</span> in
-                      the
+                      Built
+                      <span class="highlight-project">Asset Enrichment</span>
+                      query support in the
                       <span class="highlight-project">Asset Query System</span>
                       (<span class="highlight-tech">C++</span>,
                       <span class="highlight-tech">SQL</span>,
                       <span class="highlight-tech">Spanner</span>), powering
-                      efficient queries across
+                      low-latency structured queries across
                       <span class="highlight-metric">275+ GCP asset types</span>
-                      for SCC customers.
+                      for Security Command Center.
                     </li>
                     <li>
-                      Drove cross-team optimization of a workflow runner (<span
+                      Optimized a distributed workflow runner (<span
                         class="highlight-tech"
                         >gRPC</span
                       >, <span class="highlight-tech">Borg</span>,
-                      <span class="highlight-tech">Python</span>), reducing
-                      development time by
-                      <span class="highlight-metric">25%</span> resulting in
-                      <span class="highlight-metric">10 SWE weeks saved</span>.
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <!-- OpenSesame -->
-              <div class="experience-item">
-                <div class="job-header">
-                  <span class="company-name">OpenSesame</span>
-                  <span class="job-period">Jun 2020 – Aug 2020</span>
-                </div>
-                <div class="mb-2">
-                  <span class="job-role">Software Engineering Intern</span>
-                  <span class="job-location"> • Portland, OR</span>
-                </div>
-                <div class="team-card">
-                  <div class="team-title">Front-End Division</div>
-                  <ul class="team-details">
-                    <li>
-                      Enhanced course language selection with searchable
-                      dropdowns (<span class="highlight-tech">Angular</span>,
-                      <span class="highlight-tech">TypeScript</span>); built and
-                      ported
-                      <span class="highlight-metric">10+ end-to-end tests</span>
-                      from <span class="highlight-tech">Drupal</span> to
-                      <span class="highlight-tech">Angular/Selenium</span>,
-                      expanding QA coverage.
-                    </li>
-                    <li>
-                      Resolved
-                      <span class="highlight-metric">6+ sprint bugs</span
-                      >—including a critical IE landing page issue—by
-                      extrapolating burn-down processes and strengthening test
-                      automation with
-                      <span class="highlight-tech">Behat API</span>, and unit
-                      tests.
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <!-- ANDSystems -->
-              <div class="experience-item">
-                <div class="job-header">
-                  <span class="company-name">ANDSystems</span>
-                  <span class="job-period">Jun 2019 – Aug 2019</span>
-                </div>
-                <div class="mb-2">
-                  <span class="job-role">Machine Learning Intern</span>
-                  <span class="job-location"> • Ulaanbaatar, Mongolia</span>
-                </div>
-                <div class="team-card">
-                  <div class="team-title">Machine Learning Team</div>
-                  <ul class="team-details">
-                    <li>
-                      Analyzed the purchase history of
-                      <span class="highlight-metric">100,000+ users</span>
-                      buying coupons by regression analysis using
-                      <span class="highlight-tech">Python</span>,
-                      <span class="highlight-tech">Pandas</span>,
-                      <span class="highlight-tech">NumPy</span>, and
-                      <span class="highlight-tech">PyTorch</span>, identifying
-                      an under-marketed sector in sales that increased revenue
-                      by <span class="highlight-metric">10%</span>.
-                    </li>
-                    <li>
-                      Launched an
-                      <span class="highlight-project"
-                        >MVP module-based recommender system</span
-                      >
-                      with caching for an e-commerce platform (BananaMall) with
-                      <span class="highlight-metric">10,000+ downloads</span> on
-                      the Playstore and
-                      <span class="highlight-metric">100,000+ users</span>,
-                      using <span class="highlight-tech">Python</span>,
-                      <span class="highlight-tech">SKLearn</span>, and
-                      <span class="highlight-tech">DynamoDB</span>.
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <!-- University of Rochester -->
-              <div class="experience-item">
-                <div class="job-header">
-                  <span class="company-name">University of Rochester</span>
-                  <span class="job-period">Sep 2019 – Dec 2021</span>
-                </div>
-                <div class="mb-2">
-                  <span class="job-role">Teaching Assistant & CETL Tutor</span>
-                  <span class="job-location"> • Rochester, NY</span>
-                </div>
-                <div class="team-card">
-                  <div class="team-title">Computer Science Department</div>
-                  <ul class="team-details">
-                    <li>
-                      Taught students in
-                      <span class="highlight-tech">Web Programming</span>,
-                      <span class="highlight-tech"
-                        >Data Structures & Algorithms</span
-                      >, and
-                      <span class="highlight-tech"
-                        >Formal System & Computations</span
-                      >
-                      courses.
-                    </li>
-                    <li>
-                      Conducted tutoring sessions with
-                      <span class="highlight-metric">15+ college students</span
-                      >, resulting in a
-                      <span class="highlight-metric">30% increase</span> in
-                      their respective course grades.
+                      <span class="highlight-tech">Python</span>), cutting build
+                      and iteration latency by
+                      <span class="highlight-metric">25%</span>.
                     </li>
                   </ul>
                 </div>
