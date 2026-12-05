@@ -1,0 +1,18 @@
+name = "site-analytics"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Sites allowed to report visits, comma-separated hostnames.
+ALLOWED_HOSTS = "marcoscarlata.com,www.marcoscarlata.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "site-analytics"
+# Paste the id printed by `npx wrangler d1 create site-analytics`.
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
