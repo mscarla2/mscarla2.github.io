@@ -6,8 +6,8 @@ in a Cloudflare D1 (SQLite) database. Both fit in Cloudflare's free tier.
 
 | Piece | File |
 |---|---|
-| Tracker loaded by every page | `../javascript/analytics.js` |
-| Collector, stats API and dashboard | `src/worker.js`, `src/dashboard.html` |
+| Tracker loaded by every page | `../javascript/page.js` |
+| Collector, file route, stats API and dashboard | `src/worker.js`, `src/dashboard.html` |
 | Database table | `schema.sql` |
 
 ## What is recorded
@@ -23,12 +23,26 @@ days and networks until they clear site data or switch browser or device. The
 dashboard shows how many visitors are returning and each one's history. A
 persistent ID like this generally needs consent from visitors in the EU/UK.
 
-Not visible: who a visitor is, visitors who block the request, and saves made
-from inside the browser's PDF viewer or with right-click "Save link as".
+## Files
+
+Links to the files listed in `TRACKED_FILES` (`wrangler.toml`) are routed
+through the Worker at `/f/<path>`, which serves the same file from the site and
+records the fetch. That covers ordinary clicks, right-click "Save link as",
+and anyone opening the Worker link directly. A fetch that did not start on one
+of the site's pages shows as "(direct link)" with its referrer. To count
+another file, add its path to `TRACKED_FILES` and redeploy.
+
+If the tracker script does not run (opted out, blocked, scripts off), the
+links stay pointed at the site's own copy, which always works but is not
+counted.
+
+Not visible: who a visitor is, visitors who block the request, fetches of the
+site's own copy of a file (for example an old direct link to the PDF), and
+saves made from inside the browser's PDF viewer after it has opened.
 
 ## Abuse
 
-`/collect` is public by necessity, and the `Origin` check only stops other
+`/api/sync` and `/f/` are public by necessity, and the `Origin` check only stops other
 websites, not scripts. Each IP is capped at 30 requests a minute, bodies at
 2 KB, and every field is validated and length-limited. Queries are
 parameterised and the dashboard inserts values as text, so junk events can
@@ -77,8 +91,8 @@ thing protecting the numbers.
 npx wrangler deploy
 ```
 
-The deploy prints the Worker URL (`https://site-analytics.<you>.workers.dev`).
-Put it in `ENDPOINT` at the top of `../javascript/analytics.js`, commit, and
+The deploy prints the Worker URL (`https://site-api.<you>.workers.dev`).
+Put it in `ENDPOINT` at the top of `../javascript/page.js`, commit, and
 push. Tracking is off until that is set.
 
 The dashboard is the Worker URL itself; it asks for the key.

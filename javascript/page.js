@@ -1,13 +1,14 @@
-// First-party visit tracker. Sends pageviews and "click-away" events
-// (outbound links, file views, downloads) to the collector Worker in
-// /analytics. No third parties; one random visitor ID in localStorage.
+// First-party visit tracker. Sends pageviews and outbound-link clicks to
+// the Worker in /analytics, and routes links to files (the resume PDF)
+// through it so every fetch of them is counted, including right-click
+// saves. No third parties; one random visitor ID in localStorage.
 //
 // To exclude your own visits on a device, open any page once with
 // ?notrack=1 (undo with ?notrack=0).
 (function () {
   // URL of the deployed collector Worker, no trailing slash.
   // Tracking stays off while this is empty.
-  var ENDPOINT = "https://site-analytics.marcoscarlata.workers.dev";
+  var ENDPOINT = "https://site-api.marcoscarlata.workers.dev";
 
   var FILE_EXT = /\.(pdf|zip|docx?|xlsx?|pptx?|csv)$/i;
 
@@ -51,11 +52,38 @@
       w: window.innerWidth || 0,
       v: visitorId(),
     });
-    var url = ENDPOINT + "/collect";
+    var url = ENDPOINT + "/api/sync";
     // sendBeacon survives the page unloading, which is exactly when
     // click-away events fire.
     if (navigator.sendBeacon && navigator.sendBeacon(url, body)) return;
     fetch(url, { method: "POST", body: body, keepalive: true, mode: "no-cors" }).catch(function () {});
+  }
+
+  var apiHost = new URL(ENDPOINT).hostname;
+
+  // Point a link to one of the site's files at the Worker instead, which
+  // serves the same file and records the fetch. Left untouched when this
+  // script does not run, so the plain link always still works.
+  function routeFileLink(link) {
+    var url;
+    try {
+      url = new URL(link.href, location.href);
+    } catch (e) {
+      return;
+    }
+    if (url.hostname !== host || !FILE_EXT.test(url.pathname)) return;
+    link.href =
+      ENDPOINT + "/f" + url.pathname +
+      "?v=" + visitorId() +
+      "&p=" + encodeURIComponent(location.pathname) +
+      (link.hasAttribute("download") ? "&d=1" : "");
+  }
+
+  // Links added after load (rendered markdown, injected nav) are caught
+  // just before they are used: on press, right-click or keyboard focus.
+  function onLinkTouched(event) {
+    var link = event.target.closest && event.target.closest("a[href]");
+    if (link) routeFileLink(link);
   }
 
   function onClick(event) {
@@ -71,16 +99,16 @@
     }
     if (!/^https?:$/.test(url.protocol)) return;
 
-    if (url.hostname !== host) {
-      send("outbound", url.hostname.replace(/^www\./, "") + url.pathname.replace(/\/$/, ""));
-    } else if (link.hasAttribute("download")) {
-      send("download", url.pathname);
-    } else if (FILE_EXT.test(url.pathname)) {
-      send("file_view", url.pathname);
-    }
+    // File links go through the Worker, which records them itself.
+    if (url.hostname === host || url.hostname === apiHost) return;
+    send("outbound", url.hostname.replace(/^www\./, "") + url.pathname.replace(/\/$/, ""));
   }
 
   send("pageview");
+  document.querySelectorAll("a[href]").forEach(routeFileLink);
+  document.addEventListener("pointerdown", onLinkTouched, true);
+  document.addEventListener("contextmenu", onLinkTouched, true);
+  document.addEventListener("focusin", onLinkTouched, true);
   document.addEventListener("click", onClick, true);
   document.addEventListener("auxclick", onClick, true);
 })();
