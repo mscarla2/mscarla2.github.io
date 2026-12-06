@@ -7,7 +7,7 @@
 (function () {
   // URL of the deployed collector Worker, no trailing slash.
   // Tracking stays off while this is empty.
-  var ENDPOINT = "";
+  var ENDPOINT = "https://site-analytics.marcoscarlata.workers.dev";
 
   var FILE_EXT = /\.(pdf|zip|docx?|xlsx?|pptx?|csv)$/i;
 
