@@ -9,8 +9,7 @@ ALLOWED_HOSTS = "marcoscarlata.com,www.marcoscarlata.com"
 [[d1_databases]]
 binding = "DB"
 database_name = "site-analytics"
-# Paste the id printed by `npx wrangler d1 create site-analytics`.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "d324a915-3805-4209-97fc-e17b67a5469f"
 
 # Per-IP request cap for /collect and /api/stats: 30 requests a minute.
 [[ratelimits]]
