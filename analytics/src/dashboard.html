@@ -107,7 +107,7 @@
   .tag { color: var(--muted); font-size: 12px; margin-right: 6px; }
 
   .scroll-x { overflow-x: auto; }
-  .visits { min-width: 760px; }
+  .visits { min-width: 900px; }
   .visits td { font-size: 13px; }
   .visits .trail { overflow-wrap: anywhere; }
   .empty { color: var(--muted); padding: 12px 8px; font-size: 14px; }
@@ -147,6 +147,7 @@
     <div id="content">
       <div class="tiles">
         <div class="card tile"><div class="label">Visitors</div><div class="value num" id="t-visitors">–</div></div>
+        <div class="card tile"><div class="label">Returning visitors</div><div class="value num" id="t-returning">–</div></div>
         <div class="card tile"><div class="label">Pageviews</div><div class="value num" id="t-pageviews">–</div></div>
         <div class="card tile"><div class="label">File views</div><div class="value num" id="t-file_views">–</div></div>
         <div class="card tile"><div class="label">Downloads</div><div class="value num" id="t-downloads">–</div></div>
@@ -208,7 +209,7 @@
         <h2>Recent visits</h2>
         <div class="scroll-x">
         <table class="visits">
-          <thead><tr><th>When</th><th>From</th><th>Came via</th><th>Device</th><th>What they did</th></tr></thead>
+          <thead><tr><th>When</th><th>Visitor</th><th>From</th><th>Came via</th><th>Device</th><th>What they did</th></tr></thead>
           <tbody id="visits"></tbody>
         </table>
         </div>
@@ -304,7 +305,7 @@
 
   function render(data) {
     var totals = data.totals || {};
-    ["visitors", "pageviews", "file_views", "downloads", "outbound"].forEach(function (name) {
+    ["visitors", "returning", "pageviews", "file_views", "downloads", "outbound"].forEach(function (name) {
       $("t-" + name).textContent = fmt.format(totals[name] || 0);
     });
 
@@ -330,7 +331,7 @@
       return { tag: CLICK_LABEL[r.type] || r.type, text: r.name || "(unknown)" };
     }, ["visitors", "clicks"]);
 
-    renderVisits(data.recent || []);
+    renderVisits(data.recent || [], data.profiles || []);
   }
 
   // The API only returns days that had visits; a quiet day is a real zero.
@@ -387,15 +388,18 @@
   }
 
   // Group the raw event feed into one row per visitor per day.
-  function renderVisits(events) {
+  function renderVisits(events, profileRows) {
+    var profiles = {};
+    profileRows.forEach(function (p) { profiles[p.visitor] = p; });
     var body = $("visits");
     body.replaceChildren();
     var visits = [];
     var index = {};
     events.forEach(function (e) {
-      var visit = index[e.visitor];
+      var key = e.visitor + "|" + new Date(e.ts * 1000).toDateString();
+      var visit = index[key];
       if (!visit) {
-        visit = index[e.visitor] = { first: e, events: [] };
+        visit = index[key] = { first: e, events: [] };
         visits.push(visit);
       }
       visit.events.unshift(e); // feed is newest-first; keep steps oldest-first
@@ -404,7 +408,7 @@
 
     if (!visits.length) {
       var empty = el("td", "empty", "No visits recorded in this range yet.");
-      empty.colSpan = 5;
+      empty.colSpan = 6;
       body.append(el("tr"));
       body.lastChild.append(empty);
       return;
@@ -420,6 +424,7 @@
       var row = el("tr");
       row.append(
         el("td", "num", new Date(first.ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })),
+        el("td", null, describeVisitor(profiles[first.visitor], first.ts)),
         el("td", null, place(first)),
         el("td", null, via || "Direct"),
         el("td", null, first.device || ""),
@@ -427,6 +432,13 @@
       );
       body.append(row);
     });
+  }
+
+  function describeVisitor(profile, visitTs) {
+    if (!profile || profile.days_seen < 2) return "New";
+    var since = new Date(profile.first_seen * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
+    var isFirst = new Date(profile.first_seen * 1000).toDateString() === new Date(visitTs * 1000).toDateString();
+    return (isFirst ? "First visit" : "Returning") + " · seen " + profile.days_seen + " days since " + since;
   }
 
   var crosshair = {

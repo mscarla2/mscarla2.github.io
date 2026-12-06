@@ -17,16 +17,36 @@ One row per event: time, event type (`pageview`, `outbound`, `file_view`,
 `?ref=` / `?utm_source=` tag, country / region / city (supplied by Cloudflare),
 device class, and a visitor hash.
 
-No cookies are set and IP addresses are never stored. The visitor hash is
-derived from the IP and browser and changes every day, so "visitors" means
-unique visitors per day: someone who returns on three days counts three times.
+No cookies are set and raw IP addresses are never stored. Each browser gets a
+random ID in its `localStorage`, so a returning visitor is recognised across
+days and networks until they clear site data or switch browser or device. The
+dashboard shows how many visitors are returning and each one's history. A
+persistent ID like this generally needs consent from visitors in the EU/UK.
 
 Not visible: who a visitor is, visitors who block the request, and saves made
 from inside the browser's PDF viewer or with right-click "Save link as".
 
+## Abuse
+
+`/collect` is public by necessity, and the `Origin` check only stops other
+websites, not scripts. Each IP is capped at 30 requests a minute, bodies at
+2 KB, and every field is validated and length-limited. Queries are
+parameterised and the dashboard inserts values as text, so junk events can
+skew the numbers but cannot run code or read data. Every row carries a
+daily-rotating hash of the sender's IP (`ip_hash`); to purge a flood:
+
+```bash
+npx wrangler d1 execute site-analytics --remote --command "SELECT ip_hash, COUNT(*) n FROM events GROUP BY ip_hash ORDER BY n DESC LIMIT 10"
+```
+
+```bash
+npx wrangler d1 execute site-analytics --remote --command "DELETE FROM events WHERE ip_hash = 'PASTE_HASH'"
+```
+
 ## Deploy (once)
 
-Needs a free Cloudflare account. Run from this folder.
+Needs a free Cloudflare account. Run every command from this `analytics/`
+folder of the site's repository, not from another project.
 
 ```bash
 npm install

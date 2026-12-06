@@ -12,6 +12,12 @@ database_name = "site-analytics"
 # Paste the id printed by `npx wrangler d1 create site-analytics`.
 database_id = "00000000-0000-0000-0000-000000000000"
 
+# Per-IP request cap for /collect and /api/stats: 30 requests a minute.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
 [[rules]]
 type = "Text"
 globs = ["**/*.html"]

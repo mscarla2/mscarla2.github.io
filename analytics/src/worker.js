@@ -56,6 +56,9 @@ async function collect(request, env) {
   }
   if (request.method !== "POST") return text("Method not allowed", 405, cors);
 
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  if (await rateLimited(env, ip)) return text("Too many requests", 429, cors);
+
   const ua = request.headers.get("User-Agent") || "";
   if (!ua || BOT_UA.test(ua)) return new Response(null, { status: 204, headers: cors });
 
@@ -79,14 +82,19 @@ async function collect(request, env) {
 
   const cf = request.cf || {};
   const now = new Date();
-  const ip = request.headers.get("CF-Connecting-IP") || "";
-  // The IP is never stored. It only feeds a hash that changes every day,
-  // so a visitor can be followed within one day but not across days.
-  const visitor = (await sha256(`${env.ADMIN_KEY}|${now.toISOString().slice(0, 10)}|${ip}|${ua}`)).slice(0, 16);
+  // The raw IP is never stored. Visitors are recognised by the random ID
+  // their browser sends; when storage is blocked there, fall back to a hash
+  // of network + browser, which holds only while both stay the same.
+  const visitor = /^[a-f0-9]{32}$/.test(body.v)
+    ? body.v
+    : (await sha256(`${env.ADMIN_KEY}|${ip}|${ua}`)).slice(0, 32);
+  // Anyone can invent visitor IDs, so also keep a daily-rotating hash of
+  // the sender's IP: a flood of fake visits shares one and can be deleted.
+  const ipHash = (await sha256(`${env.ADMIN_KEY}|${now.toISOString().slice(0, 10)}|${ip}`)).slice(0, 16);
 
   await env.DB.prepare(
-    `INSERT INTO events (ts, type, path, target, referrer, source, country, region, city, device, visitor)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO events (ts, type, path, target, referrer, source, country, region, city, device, visitor, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       Math.floor(now.getTime() / 1000),
@@ -99,7 +107,8 @@ async function collect(request, env) {
       cf.region || null,
       cf.city || null,
       deviceOf(ua, Number(body.w) || 0),
-      visitor
+      visitor,
+      ipHash
     )
     .run();
 
@@ -109,6 +118,10 @@ async function collect(request, env) {
 // ------------------------------------------------------------------ stats
 
 async function stats(request, env, url) {
+  // Also slows down guessing the key.
+  if (await rateLimited(env, request.headers.get("CF-Connecting-IP") || "")) {
+    return json({ error: "too many requests" }, 429);
+  }
   const auth = request.headers.get("Authorization") || "";
   const given = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if ((await sha256(given)) !== (await sha256(env.ADMIN_KEY))) {
@@ -123,7 +136,7 @@ async function stats(request, env, url) {
   const since = todayStart - (days - 1) * 86400;
 
   const db = env.DB;
-  const [totals, series, pages, referrers, locations, clicks, recent] = await db.batch([
+  const [totals, series, pages, referrers, locations, clicks, recent, returning, profiles] = await db.batch([
     db
       .prepare(
         `SELECT
@@ -174,17 +187,37 @@ async function stats(request, env, url) {
       .bind(since),
     db
       .prepare(
-        `SELECT ts, type, path, target, referrer, source, country, region, city, device, visitor
+        `SELECT ts, type, path, target, referrer, source, country, region, city, device, visitor, ip_hash
          FROM events WHERE ts >= ? ORDER BY ts DESC LIMIT 600`
       )
       .bind(since),
+    // Returning: active in this range and seen on more than one day, ever.
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM (
+           SELECT visitor FROM events WHERE type = 'pageview' GROUP BY visitor
+           HAVING MAX(ts) >= ? AND COUNT(DISTINCT date(ts + ?, 'unixepoch')) > 1
+         )`
+      )
+      .bind(since, offset),
+    // All-time history for the visitors in the recent feed.
+    db
+      .prepare(
+        `SELECT visitor, MIN(ts) AS first_seen, COUNT(DISTINCT date(ts + ?, 'unixepoch')) AS days_seen,
+                SUM(type = 'pageview') AS pageviews
+         FROM events
+         WHERE visitor IN (SELECT visitor FROM (SELECT visitor, ts FROM events WHERE ts >= ? ORDER BY ts DESC LIMIT 600))
+         GROUP BY visitor`
+      )
+      .bind(offset, since),
   ]);
 
   return json({
     days,
     since,
     offset,
-    totals: totals.results[0] || {},
+    totals: { ...(totals.results[0] || {}), returning: returning.results[0]?.n || 0 },
+    profiles: profiles.results,
     series: series.results,
     pages: pages.results,
     referrers: referrers.results,
@@ -195,6 +228,14 @@ async function stats(request, env, url) {
 }
 
 // ---------------------------------------------------------------- helpers
+
+// Approximate per-IP cap (counted per Cloudflare location). Skipped if the
+// LIMITER binding is missing from wrangler.toml.
+async function rateLimited(env, ip) {
+  if (!env.LIMITER) return false;
+  const { success } = await env.LIMITER.limit({ key: ip || "unknown" });
+  return !success;
+}
 
 function allowedHosts(env) {
   return new Set(

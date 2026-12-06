@@ -10,7 +10,9 @@ CREATE TABLE IF NOT EXISTS events (
   region   TEXT,
   city     TEXT,
   device   TEXT,              -- desktop | tablet | mobile
-  visitor  TEXT NOT NULL      -- daily-rotating hash, not an IP address
+  visitor  TEXT NOT NULL,     -- persistent random ID from the visitor's browser
+  ip_hash  TEXT               -- daily-rotating hash of the sender's IP, for spotting and purging junk
 );
 
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events (ts);
+CREATE INDEX IF NOT EXISTS idx_events_visitor ON events (visitor);

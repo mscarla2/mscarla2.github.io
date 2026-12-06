@@ -1,6 +1,6 @@
 // First-party visit tracker. Sends pageviews and "click-away" events
 // (outbound links, file views, downloads) to the collector Worker in
-// /analytics. No cookies, no third parties.
+// /analytics. No third parties; one random visitor ID in localStorage.
 //
 // To exclude your own visits on a device, open any page once with
 // ?notrack=1 (undo with ?notrack=0).
@@ -25,6 +25,22 @@
   if (!host || host === "localhost" || host === "127.0.0.1") return;
   if (navigator.webdriver) return;
 
+  // A random ID kept in this browser's storage, so a returning visitor is
+  // recognised across days and networks. It carries no personal data.
+  function visitorId() {
+    try {
+      var id = localStorage.getItem("vid");
+      if (!id) {
+        var bytes = crypto.getRandomValues(new Uint8Array(16));
+        id = Array.prototype.map.call(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+        localStorage.setItem("vid", id);
+      }
+      return id;
+    } catch (e) {
+      return ""; // storage blocked: the Worker falls back to a network-based ID
+    }
+  }
+
   function send(type, target) {
     var body = JSON.stringify({
       t: type,
@@ -33,6 +49,7 @@
       r: document.referrer || "",
       s: params.get("utm_source") || params.get("ref") || "",
       w: window.innerWidth || 0,
+      v: visitorId(),
     });
     var url = ENDPOINT + "/collect";
     // sendBeacon survives the page unloading, which is exactly when
