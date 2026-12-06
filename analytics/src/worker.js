@@ -1,6 +1,7 @@
 // Collector and dashboard for the site's first-party analytics.
 //
-//   POST /collect     visit events from javascript/analytics.js (public)
+//   POST /api/sync    visit events from the site's javascript/page.js (public)
+//   GET  /f/<path>    a file from the site, with the fetch recorded (public)
 //   GET  /api/stats   aggregated numbers (needs the ADMIN_KEY secret)
 //   GET  /            dashboard page (data loads only with the key)
 
@@ -24,6 +25,13 @@ const DASHBOARD_CSP = [
 const EVENT_TYPES = new Set(["pageview", "outbound", "file_view", "download"]);
 const BOT_UA =
   /bot|crawl|spider|slurp|headless|lighthouse|preview|monitor|scan|curl|wget|python|node-fetch|axios|go-http/i;
+// What a file path under /f/ may look like at all.
+const FILE_PATH = /^(\/[\w\-.]+){1,6}\.(pdf|zip|docx?|xlsx?|pptx?|csv)$/i;
+// Repeat fetches of one file by one visitor inside this window count once.
+const FILE_REPEAT_WINDOW = 30;
+const FILE_PASS_SECONDS = 600;
+// Stored as the "page" of a file fetch that did not come from a site page.
+const DIRECT_FETCH = "(direct link)";
 const MAX_BODY = 2048;
 const MAX_RANGE_DAYS = 366;
 
@@ -32,7 +40,8 @@ export default {
     const url = new URL(request.url);
     try {
       if (!env.ADMIN_KEY) return text("ADMIN_KEY secret is not set", 500);
-      if (url.pathname === "/collect") return await collect(request, env);
+      if (url.pathname === "/api/sync") return await collect(request, env);
+      if (url.pathname.startsWith("/f/")) return await serveFile(request, env, url);
       if (url.pathname === "/api/stats") return await stats(request, env, url);
       if (url.pathname === "/") {
         return new Response(DASHBOARD, {
@@ -103,14 +112,27 @@ async function collect(request, env) {
   let referrer = hostOf(clean(body.r, 500)).replace(/^www\./, "");
   if (!referrer || allowed.has(referrer) || allowed.has("www." + referrer)) referrer = null;
 
+  await record(env, request, {
+    type,
+    path,
+    target: type === "pageview" ? null : clean(body.x, 300) || null,
+    referrer,
+    source: clean(body.s, 60).toLowerCase() || null,
+    visitorId: body.v,
+    width: Number(body.w) || 0,
+  });
+
+  return new Response(null, { status: 204, headers: cors });
+}
+
+// Store one event, filling in what only the server knows: time, location,
+// device class and the two visitor hashes.
+async function record(env, request, event) {
   const cf = request.cf || {};
   const now = new Date();
-  // The raw IP is never stored. Visitors are recognised by the random ID
-  // their browser sends; when storage is blocked there, fall back to a hash
-  // of network + browser, which holds only while both stay the same.
-  const visitor = /^[a-f0-9]{32}$/.test(body.v)
-    ? body.v
-    : (await sha256(`${env.ADMIN_KEY}|${ip}|${ua}`)).slice(0, 32);
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const ua = request.headers.get("User-Agent") || "";
+  const visitor = await visitorOf(env, request, event.visitorId);
   // Anyone can invent visitor IDs, so also keep a daily-rotating hash of
   // the sender's IP: a flood of fake visits shares one and can be deleted.
   const ipHash = (await sha256(`${env.ADMIN_KEY}|${now.toISOString().slice(0, 10)}|${ip}`)).slice(0, 16);
@@ -121,21 +143,154 @@ async function collect(request, env) {
   )
     .bind(
       Math.floor(now.getTime() / 1000),
-      type,
-      path,
-      type === "pageview" ? null : clean(body.x, 300) || null,
-      referrer,
-      clean(body.s, 60).toLowerCase() || null,
+      event.type,
+      event.path,
+      event.target,
+      event.referrer,
+      event.source,
       cf.country || null,
       cf.region || null,
       cf.city || null,
-      deviceOf(ua, Number(body.w) || 0),
+      deviceOf(ua, event.width || 0),
       visitor,
       ipHash
     )
     .run();
+}
 
-  return new Response(null, { status: 204, headers: cors });
+// The raw IP is never stored. Visitors are recognised by the random ID
+// their browser sends; without one (storage blocked, or a direct hit on a
+// file) fall back to a hash of network + browser, which holds only while
+// both stay the same.
+async function visitorOf(env, request, id) {
+  if (typeof id === "string" && /^[a-f0-9]{32}$/.test(id)) return id;
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const ua = request.headers.get("User-Agent") || "";
+  return (await sha256(`${env.ADMIN_KEY}|${ip}|${ua}`)).slice(0, 32);
+}
+
+// ------------------------------------------------------------------ files
+//
+// GET /f/<path> hands back a file from the site and records that it was
+// fetched. Unlike a click handler on the page, this also sees right-click
+// "Save link as", links opened from elsewhere, and visitors without scripts.
+//
+//   ?v=<id>&p=<page>  added by the site's script: who clicked, and where
+//   ?d=1              send as a download instead of opening in the browser
+//   ?s=<token>        short-lived pass: this fetch was already recorded
+//
+// Serving always wins over counting: any failure to record still returns
+// the file.
+
+async function serveFile(request, env, url) {
+  const path = url.pathname.slice(2);
+  if (!FILE_PATH.test(path) || path.includes("..")) return text("Not found", 404);
+  if (request.method !== "GET" && request.method !== "HEAD") return text("Method not allowed", 405);
+  // Only files named in TRACKED_FILES are served and counted here. Any other
+  // file link is handed straight back to the site, so a file added to the
+  // site later still opens, and made-up paths cannot create events.
+  if (!trackedFiles(env).has(path)) return Response.redirect(siteOrigin(env) + path, 302);
+
+  const download = url.searchParams.get("d") === "1";
+  const ua = request.headers.get("User-Agent") || "";
+  const alreadyCounted = await validPass(env, url.searchParams.get("s"), path);
+
+  if (!alreadyCounted && request.method === "GET" && ua && !BOT_UA.test(ua)) {
+    const clickedOnSite = url.searchParams.has("v");
+    try {
+      await recordFileFetch(env, request, url, path, download);
+    } catch (err) {
+      console.error(err);
+    }
+    if (clickedOnSite) {
+      // Bounce to a URL without the visitor ID, so the address the visitor
+      // sees (and might share) carries a pass that soon expires, not them.
+      const pass = await makePass(env, path);
+      return new Response(null, {
+        status: 302,
+        headers: { location: `/f${path}?s=${pass}${download ? "&d=1" : ""}`, "cache-control": "no-store" },
+      });
+    }
+  }
+
+  const origin = siteOrigin(env);
+  const forward = new Headers();
+  for (const name of ["range", "if-none-match", "if-modified-since"]) {
+    const value = request.headers.get(name);
+    if (value) forward.set(name, value);
+  }
+  let upstream;
+  try {
+    upstream = await fetch(origin + path, { method: request.method, headers: forward });
+  } catch (err) {
+    console.error(err);
+    return Response.redirect(origin + path, 302);
+  }
+  // Missing or broken upstream: let the site answer for itself.
+  if (upstream.status >= 400) return Response.redirect(origin + path, 302);
+
+  const headers = new Headers({
+    "content-disposition": `${download ? "attachment" : "inline"}; filename="${path.split("/").pop()}"`,
+    "cache-control": "private, no-store",
+    "x-robots-tag": "noindex",
+    "x-content-type-options": "nosniff",
+  });
+  const copied = ["content-type", "content-range", "accept-ranges", "etag", "last-modified"];
+  if (!upstream.headers.get("content-encoding")) copied.push("content-length");
+  for (const name of copied) {
+    const value = upstream.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return new Response(upstream.body, { status: upstream.status, headers });
+}
+
+async function recordFileFetch(env, request, url, path, download) {
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  if (await rateLimited(env, ip)) return;
+
+  const type = download ? "download" : "file_view";
+  const visitor = await visitorOf(env, request, url.searchParams.get("v"));
+  const now = Math.floor(Date.now() / 1000);
+
+  // PDF viewers fetch a file in several pieces; count one fetch, not each piece.
+  const recent = await env.DB.prepare(
+    `SELECT 1 FROM events WHERE visitor = ? AND type = ? AND target = ? AND ts >= ? LIMIT 1`
+  )
+    .bind(visitor, type, path, now - FILE_REPEAT_WINDOW)
+    .first();
+  if (recent) return;
+
+  const allowed = allowedHosts(env);
+  let referrer = hostOf(request.headers.get("Referer") || "").replace(/^www\./, "");
+  if (!referrer || allowed.has(referrer) || allowed.has("www." + referrer)) referrer = null;
+
+  await record(env, request, {
+    type,
+    // The page the link was clicked on; a fetch that did not start from one
+    // of our pages has none.
+    path: normalizePath(clean(url.searchParams.get("p") || "", 200)) || DIRECT_FETCH,
+    target: path,
+    referrer,
+    source: null,
+    visitorId: visitor,
+    width: 0,
+  });
+}
+
+async function makePass(env, path) {
+  const expires = Math.floor(Date.now() / 1000) + FILE_PASS_SECONDS;
+  return `${expires}.${await signPass(env, expires, path)}`;
+}
+
+async function validPass(env, pass, path) {
+  if (!pass) return false;
+  const [expires, signature] = pass.split(".");
+  if (!/^\d+$/.test(expires) || Number(expires) < Date.now() / 1000) return false;
+  return signature === (await signPass(env, expires, path));
+}
+
+async function signPass(env, expires, path) {
+  return (await sha256(`${env.ADMIN_KEY}|pass|${expires}|${path}|${env.ADMIN_KEY}`)).slice(0, 32);
 }
 
 // ------------------------------------------------------------------ stats
@@ -267,6 +422,20 @@ function allowedHosts(env) {
       .map((h) => h.trim().toLowerCase())
       .filter(Boolean)
   );
+}
+
+function trackedFiles(env) {
+  return new Set(
+    String(env.TRACKED_FILES || "")
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean)
+  );
+}
+
+// Where the site itself is served; files are fetched from here.
+function siteOrigin(env) {
+  return env.SITE_ORIGIN || `https://${[...allowedHosts(env)][0]}`;
 }
 
 function hostOf(value) {

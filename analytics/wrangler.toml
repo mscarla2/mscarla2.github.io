@@ -1,10 +1,12 @@
-name = "site-analytics"
+name = "site-api"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 
 [vars]
 # Sites allowed to report visits, comma-separated hostnames.
 ALLOWED_HOSTS = "marcoscarlata.com,www.marcoscarlata.com"
+# Files whose every fetch is counted, comma-separated site paths.
+TRACKED_FILES = "/Marco_Scarlata_Resume.pdf"
 
 [[d1_databases]]
 binding = "DB"

@@ -16,23 +16,10 @@ document.addEventListener("DOMContentLoaded", function () {
         menu.classList.toggle("is-active");
       });
 
-      // Robust active link highlighting
-      const currentPagePath = window.location.pathname;
-      const navLinks = document.querySelectorAll(".navbar-menu a.navbar-item");
-
-      navLinks.forEach((link) => {
-        const linkPath = new URL(link.href).pathname;
-        // Handle special case for root/index.html
-        if (currentPagePath === '/' || currentPagePath === '/index.html') {
-            if (linkPath === '/index.html') {
-                link.classList.add("is-active");
-            }
-        } else {
-            // Check if the link's path is a substring of the current page's path
-            if (currentPagePath.includes(linkPath) && linkPath !== '/index.html') {
-                link.classList.add("is-active");
-            }
-        }
+      // Highlight the nav link for the section being viewed.
+      const here = window.location.pathname;
+      document.querySelectorAll(".navbar-menu a.navbar-item").forEach((link) => {
+        if (here.startsWith(new URL(link.href).pathname)) link.classList.add("is-active");
       });
     })
     .catch((error) => console.error("Error loading the navbar:", error));
