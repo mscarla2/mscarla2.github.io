@@ -20,5 +20,5 @@ simple = { limit = 30, period = 60 }
 
 [[rules]]
 type = "Text"
-globs = ["**/*.html"]
+globs = ["**/*.html", "**/chart.umd.min.js"]
 fallthrough = true

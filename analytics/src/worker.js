@@ -5,6 +5,21 @@
 //   GET  /            dashboard page (data loads only with the key)
 
 import DASHBOARD from "./dashboard.html";
+// Bundled as text and served from this Worker, so the dashboard (which holds
+// the key in the browser) never runs a script from a third-party CDN.
+import CHART_JS from "chart.js/dist/chart.umd.min.js";
+
+// The dashboard may only load scripts and data from this Worker itself.
+const DASHBOARD_CSP = [
+  "default-src 'none'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "connect-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
 
 const EVENT_TYPES = new Set(["pageview", "outbound", "file_view", "download"]);
 const BOT_UA =
@@ -25,7 +40,15 @@ export default {
             "content-type": "text/html; charset=utf-8",
             "cache-control": "no-store",
             "x-robots-tag": "noindex",
+            "content-security-policy": DASHBOARD_CSP,
+            "referrer-policy": "no-referrer",
+            "x-content-type-options": "nosniff",
           },
+        });
+      }
+      if (url.pathname === "/chart.js") {
+        return new Response(CHART_JS, {
+          headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" },
         });
       }
       return text("Not found", 404);
