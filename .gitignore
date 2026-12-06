@@ -17,6 +17,11 @@ _site/
 # Details at https://github.com/github/pages-gem/issues/768
 Gemfile.lock
 
+# Analytics Worker (analytics/)
+node_modules/
+.wrangler/
+.dev.vars
+
 # Ignore Mac DS_Store files
 .DS_Store
 **/.DS_Store

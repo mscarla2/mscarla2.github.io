@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Site traffic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="/chart.js"></script>
+<style>
+  /* Same palette as the site's css/theme.css. The two series colours are
+     stepped for this dark surface and checked for colour-blind separation. */
+  :root {
+    color-scheme: dark;
+    --bg: #12151c;
+    --surface: #1b202b;
+    --surface-2: #232a38;
+    --ink: #eae7dd;
+    --muted: #8b93a1;
+    --border: rgba(234, 231, 221, 0.1);
+    --grid: rgba(234, 231, 221, 0.08);
+    --visitors: #d28e05;
+    --pageviews: #338ced;
+    --loss: #c0524a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0; }
+  h2 { font-size: 14px; font-weight: 600; margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  button, input {
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--pageviews); outline-offset: 1px; }
+  button.link { background: none; border: none; color: var(--muted); padding: 0; text-decoration: underline; }
+
+  .filters { display: flex; gap: 8px; margin: 20px 0; flex-wrap: wrap; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  #content { transition: opacity 0.15s; }
+  #content.loading { opacity: 0.5; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
+  .tile .label { color: var(--muted); font-size: 13px; }
+  .tile .value { font-size: 28px; font-weight: 500; margin-top: 2px; }
+
+  .chart-card { margin-top: 12px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chart-head h2 { margin: 0; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+  .legend span::before {
+    content: "";
+    display: inline-block;
+    width: 14px;
+    height: 2px;
+    margin-right: 6px;
+    vertical-align: middle;
+    background: var(--key);
+  }
+  .chart-box { position: relative; height: 260px; }
+  details { margin-top: 10px; font-size: 13px; }
+  summary { cursor: pointer; color: var(--muted); }
+  details .scroll { max-height: 260px; overflow: auto; margin-top: 8px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); padding: 0 8px 6px; }
+  td { padding: 6px 8px; border-top: 1px solid var(--border); vertical-align: top; }
+  th.r, td.r { text-align: right; white-space: nowrap; }
+  td.name { overflow-wrap: anywhere; }
+
+  /* Ranked lists: the bar is a wash behind the label, the number is the value. */
+  .rank td { border-top: none; padding: 3px 8px; }
+  .rank td.name { position: relative; }
+  .rank .bar {
+    position: absolute;
+    inset: 2px auto 2px 0;
+    border-radius: 0 4px 4px 0;
+    background: var(--pageviews);
+    opacity: 0.18;
+  }
+  .rank .text { position: relative; display: block; padding: 3px 0; }
+  .rank tr:hover .bar { opacity: 0.3; }
+  .tag { color: var(--muted); font-size: 12px; margin-right: 6px; }
+
+  .scroll-x { overflow-x: auto; }
+  .visits { min-width: 900px; }
+  .visits td { font-size: 13px; }
+  .visits .trail { overflow-wrap: anywhere; }
+  .empty { color: var(--muted); padding: 12px 8px; font-size: 14px; }
+
+  #login { max-width: 360px; margin: 18vh auto 0; }
+  #login form { display: flex; gap: 8px; margin-top: 12px; }
+  #login input { flex: 1; min-width: 0; }
+  #login-error { color: var(--loss); font-size: 13px; margin-top: 8px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <section id="login" class="card" hidden>
+    <h1>Site traffic</h1>
+    <p class="muted">Enter the dashboard key to load the numbers.</p>
+    <form id="login-form">
+      <input id="key" type="password" autocomplete="current-password" aria-label="Dashboard key" required>
+      <button type="submit">Open</button>
+    </form>
+    <div id="login-error" role="alert"></div>
+  </section>
+
+  <section id="dash" hidden>
+    <header>
+      <h1>Site traffic</h1>
+      <span class="muted"><span id="range-label"></span> · <button class="link" id="signout" type="button">Sign out</button></span>
+    </header>
+
+    <div class="filters" role="group" aria-label="Date range">
+      <button type="button" data-days="1">Today</button>
+      <button type="button" data-days="7">7 days</button>
+      <button type="button" data-days="30">30 days</button>
+      <button type="button" data-days="90">90 days</button>
+      <button type="button" data-days="365">12 months</button>
+    </div>
+
+    <div id="content">
+      <div class="tiles">
+        <div class="card tile"><div class="label">Visitors</div><div class="value num" id="t-visitors">–</div></div>
+        <div class="card tile"><div class="label">Returning visitors</div><div class="value num" id="t-returning">–</div></div>
+        <div class="card tile"><div class="label">Pageviews</div><div class="value num" id="t-pageviews">–</div></div>
+        <div class="card tile"><div class="label">File views</div><div class="value num" id="t-file_views">–</div></div>
+        <div class="card tile"><div class="label">Downloads</div><div class="value num" id="t-downloads">–</div></div>
+        <div class="card tile"><div class="label">Outbound clicks</div><div class="value num" id="t-outbound">–</div></div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-head">
+          <h2>Visitors and pageviews per day</h2>
+          <div class="legend">
+            <span style="--key: var(--visitors)">Visitors</span>
+            <span style="--key: var(--pageviews)">Pageviews</span>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="chart" role="img" aria-label="Visitors and pageviews per day; the same numbers are in the table below"></canvas></div>
+        <details>
+          <summary>View as table</summary>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Day</th><th class="r">Visitors</th><th class="r">Pageviews</th></tr></thead>
+              <tbody id="series-table"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Pages read</h2>
+          <table class="rank">
+            <thead><tr><th>Page</th><th class="r">Visitors</th><th class="r">Views</th></tr></thead>
+            <tbody id="pages"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Where visitors came from</h2>
+          <table class="rank">
+            <thead><tr><th>Referrer</th><th class="r">Visitors</th></tr></thead>
+            <tbody id="referrers"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Locations</h2>
+          <table class="rank">
+            <thead><tr><th>Place</th><th class="r">Visitors</th></tr></thead>
+            <tbody id="locations"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Click-aways</h2>
+          <table class="rank">
+            <thead><tr><th>What was clicked</th><th class="r">Visitors</th><th class="r">Clicks</th></tr></thead>
+            <tbody id="clicks"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 12px">
+        <h2>Recent visits</h2>
+        <div class="scroll-x">
+        <table class="visits">
+          <thead><tr><th>When</th><th>Visitor</th><th>From</th><th>Came via</th><th>Device</th><th>What they did</th></tr></thead>
+          <tbody id="visits"></tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var KEY_STORE = "analytics-key";
+  var DAYS_STORE = "analytics-days";
+  var days = Number(localStorage.getItem(DAYS_STORE)) || 30;
+  var chart = null;
+  var css = getComputedStyle(document.documentElement);
+  var color = function (name) { return css.getPropertyValue(name).trim(); };
+  var $ = function (id) { return document.getElementById(id); };
+  var fmt = new Intl.NumberFormat();
+  var regionNames = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+  var CLICK_LABEL = { file_view: "Opened", download: "Downloaded", outbound: "Left to" };
+
+  // Everything from the API was typed by strangers (paths, referrers), so
+  // it only ever goes into the page as text, never as HTML.
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function showLogin(message) {
+    $("dash").hidden = true;
+    $("login").hidden = false;
+    $("login-error").textContent = message || "";
+    $("key").focus();
+  }
+
+  $("login-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    localStorage.setItem(KEY_STORE, $("key").value.trim());
+    $("key").value = "";
+    load();
+  });
+
+  $("signout").addEventListener("click", function () {
+    localStorage.removeItem(KEY_STORE);
+    showLogin();
+  });
+
+  document.querySelectorAll(".filters button").forEach(function (button) {
+    button.addEventListener("click", function () {
+      days = Number(button.dataset.days);
+      localStorage.setItem(DAYS_STORE, String(days));
+      load();
+    });
+  });
+
+  async function load() {
+    var key = localStorage.getItem(KEY_STORE);
+    if (!key) return showLogin();
+
+    document.querySelectorAll(".filters button").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.days) === days));
+    });
+    $("content").classList.add("loading");
+
+    var response;
+    try {
+      response = await fetch("/api/stats?days=" + days + "&tz=" + -new Date().getTimezoneOffset(), {
+        headers: { Authorization: "Bearer " + key },
+      });
+    } catch (err) {
+      $("content").classList.remove("loading");
+      $("range-label").textContent = "Could not reach the server";
+      return;
+    }
+    if (response.status === 401) {
+      localStorage.removeItem(KEY_STORE);
+      return showLogin("That key was not accepted.");
+    }
+    if (!response.ok) {
+      $("content").classList.remove("loading");
+      $("range-label").textContent = "Server error " + response.status;
+      return;
+    }
+
+    var data = await response.json();
+    $("login").hidden = true;
+    $("dash").hidden = false;
+    render(data);
+    $("content").classList.remove("loading");
+  }
+
+  function render(data) {
+    var totals = data.totals || {};
+    ["visitors", "returning", "pageviews", "file_views", "downloads", "outbound"].forEach(function (name) {
+      $("t-" + name).textContent = fmt.format(totals[name] || 0);
+    });
+
+    var series = fillDays(data);
+    $("range-label").textContent =
+      series.length === 1 ? "Today" : series[0].label + " – " + series[series.length - 1].label;
+    drawChart(series);
+
+    var body = $("series-table");
+    body.replaceChildren();
+    series.slice().reverse().forEach(function (d) {
+      var row = el("tr");
+      row.append(el("td", null, d.label), el("td", "r num", fmt.format(d.visitors)), el("td", "r num", fmt.format(d.pageviews)));
+      body.append(row);
+    });
+
+    rank("pages", data.pages, "pageviews", function (r) { return { text: r.name }; }, ["visitors", "pageviews"]);
+    rank("referrers", data.referrers, "visitors", function (r) {
+      return { text: r.name || "Direct or unknown" };
+    }, ["visitors"]);
+    rank("locations", data.locations, "visitors", function (r) { return { text: place(r) }; }, ["visitors"]);
+    rank("clicks", data.clicks, "clicks", function (r) {
+      return { tag: CLICK_LABEL[r.type] || r.type, text: r.name || "(unknown)" };
+    }, ["visitors", "clicks"]);
+
+    renderVisits(data.recent || [], data.profiles || []);
+  }
+
+  // The API only returns days that had visits; a quiet day is a real zero.
+  function fillDays(data) {
+    var byDay = {};
+    (data.series || []).forEach(function (d) { byDay[d.day] = d; });
+    var out = [];
+    for (var i = 0; i < data.days; i++) {
+      var date = new Date((data.since + data.offset + i * 86400) * 1000);
+      var iso = date.toISOString().slice(0, 10);
+      var hit = byDay[iso] || {};
+      out.push({
+        label: date.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" }),
+        visitors: hit.visitors || 0,
+        pageviews: hit.pageviews || 0,
+      });
+    }
+    return out;
+  }
+
+  function place(r) {
+    var country = r.country ? (regionNames && regionNames.of(r.country)) || r.country : "";
+    var parts = [r.city, r.region && r.region !== r.city ? r.region : "", country].filter(Boolean);
+    return parts.join(", ") || "Unknown";
+  }
+
+  function rank(id, rows, barField, describe, valueFields) {
+    var body = $(id);
+    body.replaceChildren();
+    if (!rows || !rows.length) {
+      var empty = el("td", "empty", "Nothing recorded in this range.");
+      empty.colSpan = valueFields.length + 1;
+      body.append(el("tr"));
+      body.lastChild.append(empty);
+      return;
+    }
+    var max = Math.max.apply(null, rows.map(function (r) { return r[barField]; }));
+    rows.forEach(function (r) {
+      var info = describe(r);
+      var row = el("tr");
+      var name = el("td", "name");
+      var bar = el("span", "bar");
+      bar.style.width = Math.max(1, (r[barField] / max) * 100) + "%";
+      var label = el("span", "text");
+      if (info.tag) label.append(el("span", "tag", info.tag));
+      label.append(document.createTextNode(info.text));
+      name.append(bar, label);
+      row.append(name);
+      valueFields.forEach(function (field) {
+        row.append(el("td", "r num", fmt.format(r[field])));
+      });
+      body.append(row);
+    });
+  }
+
+  // Group the raw event feed into one row per visitor per day.
+  function renderVisits(events, profileRows) {
+    var profiles = {};
+    profileRows.forEach(function (p) { profiles[p.visitor] = p; });
+    var body = $("visits");
+    body.replaceChildren();
+    var visits = [];
+    var index = {};
+    events.forEach(function (e) {
+      var key = e.visitor + "|" + new Date(e.ts * 1000).toDateString();
+      var visit = index[key];
+      if (!visit) {
+        visit = index[key] = { first: e, events: [] };
+        visits.push(visit);
+      }
+      visit.events.unshift(e); // feed is newest-first; keep steps oldest-first
+      visit.first = e;
+    });
+
+    if (!visits.length) {
+      var empty = el("td", "empty", "No visits recorded in this range yet.");
+      empty.colSpan = 6;
+      body.append(el("tr"));
+      body.lastChild.append(empty);
+      return;
+    }
+
+    visits.slice(0, 50).forEach(function (visit) {
+      var first = visit.first;
+      var via = "";
+      visit.events.forEach(function (e) { via = via || e.source || e.referrer || ""; });
+      var steps = visit.events.map(function (e) {
+        return e.type === "pageview" ? e.path : (CLICK_LABEL[e.type] || e.type).toLowerCase() + " " + (e.target || "");
+      });
+      var row = el("tr");
+      row.append(
+        el("td", "num", new Date(first.ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })),
+        el("td", null, describeVisitor(profiles[first.visitor], first.ts)),
+        el("td", null, place(first)),
+        el("td", null, via || "Direct"),
+        el("td", null, first.device || ""),
+        el("td", "trail", steps.join("  →  "))
+      );
+      body.append(row);
+    });
+  }
+
+  function describeVisitor(profile, visitTs) {
+    if (!profile || profile.days_seen < 2) return "New";
+    var since = new Date(profile.first_seen * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
+    var isFirst = new Date(profile.first_seen * 1000).toDateString() === new Date(visitTs * 1000).toDateString();
+    return (isFirst ? "First visit" : "Returning") + " · seen " + profile.days_seen + " days since " + since;
+  }
+
+  var crosshair = {
+    id: "crosshair",
+    afterDatasetsDraw: function (c) {
+      var active = c.tooltip && c.tooltip.getActiveElements();
+      if (!active || !active.length) return;
+      var x = active[0].element.x;
+      var ctx = c.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x, c.chartArea.top);
+      ctx.lineTo(x, c.chartArea.bottom);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = color("--muted");
+      ctx.stroke();
+      ctx.restore();
+    },
+  };
+
+  function drawChart(series) {
+    if (typeof Chart === "undefined") {
+      // Chart library blocked or offline: fall back to the table of the same numbers.
+      document.querySelector(".chart-box").hidden = true;
+      document.querySelector(".chart-card details").open = true;
+      return;
+    }
+    var surface = color("--surface");
+    var line = function (label, field, hue) {
+      return {
+        label: label,
+        data: series.map(function (d) { return d[field]; }),
+        borderColor: hue,
+        backgroundColor: hue,
+        borderWidth: 2,
+        borderJoinStyle: "round",
+        borderCapStyle: "round",
+        pointRadius: series.length === 1 ? 4 : 0,
+        pointHoverRadius: 5,
+        pointBorderColor: surface,
+        pointHoverBorderColor: surface,
+        pointBorderWidth: 2,
+        pointHoverBorderWidth: 2,
+      };
+    };
+    var data = {
+      labels: series.map(function (d) { return d.label; }),
+      datasets: [line("Visitors", "visitors", color("--visitors")), line("Pageviews", "pageviews", color("--pageviews"))],
+    };
+    if (chart) {
+      chart.data = data;
+      chart.update();
+      return;
+    }
+    Chart.defaults.font.family = '"IBM Plex Sans", system-ui, sans-serif';
+    Chart.defaults.color = color("--muted");
+    chart = new Chart($("chart"), {
+      type: "line",
+      data: data,
+      plugins: [crosshair],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: color("--surface-2"),
+            borderColor: color("--border"),
+            borderWidth: 1,
+            titleColor: color("--muted"),
+            bodyColor: color("--ink"),
+            padding: 10,
+            boxWidth: 12,
+            boxHeight: 2,
+            multiKeyBackground: "transparent",
+            callbacks: {
+              labelColor: function (item) {
+                var hue = item.dataset.borderColor;
+                return { borderColor: hue, backgroundColor: hue, borderWidth: 0 };
+              },
+              label: function (item) { return " " + fmt.format(item.parsed.y) + "  " + item.dataset.label; },
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, border: { color: color("--grid") }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+          y: { beginAtZero: true, grid: { color: color("--grid") }, border: { display: false }, ticks: { precision: 0, maxTicksLimit: 6 } },
+        },
+      },
+    });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+name = "site-analytics"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Sites allowed to report visits, comma-separated hostnames.
+ALLOWED_HOSTS = "marcoscarlata.com,www.marcoscarlata.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "site-analytics"
+database_id = "d324a915-3805-4209-97fc-e17b67a5469f"
+
+# Per-IP request cap for /collect and /api/stats: 30 requests a minute.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/chart.umd.min.js"]
+fallthrough = true
